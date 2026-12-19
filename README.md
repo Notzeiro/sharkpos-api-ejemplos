@@ -25,6 +25,12 @@ al SII y te avisamos el resultado.
 Para emitir de verdad contratas tu RUT en <https://api.sharkpos.cl/contratar/>: $5.990 al mes por RUT, IVA incluido.
 ¿Tu software emite por muchos clientes? Mira <https://api.sharkpos.cl/integradores/>.
 
+Más lectura: [API de boleta electrónica](https://api.sharkpos.cl/boleta-electronica-api/) ·
+[API REST para el SII](https://api.sharkpos.cl/api-sii/) ·
+[MCP de facturación electrónica para agentes de IA](https://api.sharkpos.cl/mcp-facturacion-electronica/) ·
+[Alternativas de facturación electrónica con API, con precios](https://api.sharkpos.cl/alternativas-facturacion-electronica-api/) ·
+[Blog](https://api.sharkpos.cl/blog/)
+
 ## Instalación y ejemplo mínimo
 
 Los tres clientes hacen lo mismo: Bearer, `Idempotency-Key`, reintentos con backoff ante 429/5xx/red, errores con
