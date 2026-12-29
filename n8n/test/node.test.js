@@ -3,12 +3,13 @@ const assert = require("node:assert/strict");
 const { SharkPos } = require("../dist/nodes/SharkPos/SharkPos.node.js");
 const { SharkPosApi } = require("../dist/credentials/SharkPosApi.credentials.js");
 
-function run(params, answers, { items = 1, soft = false } = {}) {
+function run(params, answers, { items = 1, soft = false, round = 0 } = {}) {
 	const calls = [];
 	const context = {
 		getCredentials: async () => ({ apiKey: "k", baseUrl: "https://sandbox.sharkpos.cl" }),
 		getInputData: () => Array(items).fill({ json: {} }),
 		getNodeParameter: (name) => params[name],
+		getWorkflowDataProxy: () => ({ $runIndex: round }),
 		getExecutionId: () => "77", getNode: () => ({ id: "n1", name: "SharkPOS", type: "x", typeVersion: 1, position: [0, 0], parameters: {} }),
 		continueOnFail: () => soft,
 		helpers: {
@@ -31,6 +32,9 @@ test("emits with a key that a retry of the same execution repeats", async () => 
 	const keys = (found) => found.calls.map((call) => call.headers["Idempotency-Key"]);
 	assert.deepEqual(keys(first), keys(second));
 	assert.equal(new Set(keys(first)).size, 2);
+	// The next round of a loop is another sale.
+	const next = await run(params, [{ folio: 1 }], { items: 2, round: 1 });
+	assert.equal(new Set([...keys(first), ...keys(next)]).size, 4);
 	assert.equal(first.calls[0].url, "https://sandbox.sharkpos.cl/api/v1/dte/boleta/emit/");
 	assert.deepEqual(first.calls[0].body, { amount_total: 1 });
 	assert.equal(first.output[1].pairedItem.item, 1);

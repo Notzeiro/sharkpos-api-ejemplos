@@ -15,6 +15,8 @@ class SharkPos extends Module
     const CLAVE = 'SHARKPOS_SIGNING_SECRET';
     const FACTURA = 'SHARKPOS_FACTURA';
 
+    private $programado = false;
+
     public function __construct()
     {
         $this->name = 'sharkpos';
@@ -74,7 +76,11 @@ class SharkPos extends Module
     {
         $productos = [];
         foreach ($order->getProducts() as $producto) {
-            $productos[] = ['name' => $producto['product_name'], 'quantity' => $producto['product_quantity'], 'total' => $producto['total_price_tax_incl']];
+            // Sin impuesto en la tienda: SharkPOS lo deja en revisión hasta que confirmes que es exento de verdad.
+            $productos[] = [
+                'name' => $producto['product_name'], 'quantity' => $producto['product_quantity'], 'total' => $producto['total_price_tax_incl'],
+                'exempt' => (float) $producto['total_price_tax_incl'] === (float) $producto['total_price_tax_excl'],
+            ];
         }
         $direccion = new Address((int) $order->id_address_invoice);
         $cliente = new Customer((int) $order->id_customer);
@@ -97,15 +103,29 @@ class SharkPos extends Module
 
     // ---------------------------------------------------------------- Envío
 
-    /** Se guarda antes de enviar: si SharkPOS no responde, el pedido no se pierde y el comprador nunca lo nota. */
+    /** Se guarda y se envía cuando la página ya se entregó: el comprador no espera. Lo que falle lo toma la tarea (cron). */
     private function guardar(string $evento, array $datos): void
     {
         $cuerpo = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
         Db::getInstance()->insert('sharkpos_envio', ['evento' => pSQL($evento), 'cuerpo' => pSQL($cuerpo, true), 'creado' => date('Y-m-d H:i:s')]);
-        $this->enviarPendientes(5);
+        if (!$this->programado) {
+            $this->programado = true;
+            register_shutdown_function(function () {
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                }
+                $this->enviarPendientes(2);
+            });
+        }
     }
 
-    private function enviarPendientes(int $cuantos): void
+    /** La dirección que se llama cada pocos minutos desde el cron del hosting. */
+    public function tokenCron(): string
+    {
+        return hash_hmac('sha256', 'sharkpos-cron', _COOKIE_KEY_);
+    }
+
+    public function enviarPendientes(int $cuantos): void
     {
         $url = (string) Configuration::get(self::URL);
         $clave = (string) Configuration::get(self::CLAVE);
@@ -152,7 +172,10 @@ class SharkPos extends Module
             Db::getInstance()->update('sharkpos_envio', ['error' => ''], '1');
         }
         $this->enviarPendientes(20);
-        return $salida . $this->pendientes() . $this->formulario();
+        $cron = $this->context->link->getModuleLink($this->name, 'cron', ['token' => $this->tokenCron()], true);
+        return $salida . $this->pendientes() . $this->formulario()
+            . '<div class="alert alert-info">Llama a esta dirección cada 5 minutos desde el cron de tu hosting, para reintentar lo que no se pudo enviar:<br><code>'
+            . Tools::safeOutput($cron) . '</code></div>';
     }
 
     private function pendientes(): string

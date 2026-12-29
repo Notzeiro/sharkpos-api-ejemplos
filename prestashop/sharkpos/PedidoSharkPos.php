@@ -13,7 +13,8 @@ final class PedidoSharkPos
     {
         $lineas = [];
         foreach ($pedido['products'] as $producto) {
-            $lineas[] = ['name' => $producto['name'], 'quantity' => (int) $producto['quantity'], 'total' => (float) $producto['total']];
+            $lineas[] = ['name' => $producto['name'], 'quantity' => (int) $producto['quantity'], 'total' => (float) $producto['total']]
+                + (empty($producto['exempt']) ? [] : ['exempt' => true]);
         }
         $productos = array_sum(array_column($lineas, 'total'));
         // Los cupones de PrestaShop bajan el pedido entero: se reparten entre los productos según su valor.
@@ -54,7 +55,7 @@ final class PedidoSharkPos
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 8,
+            CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 5,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-SharkPOS-Event: ' . $evento, 'X-SharkPOS-Signature: ' . self::firma($cuerpo, $clave)],
         ]);
         $respuesta = curl_exec($ch);

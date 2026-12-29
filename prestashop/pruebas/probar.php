@@ -12,6 +12,8 @@ ok($v['id'] === '15' && $v['document'] === 'boleta' && $v['buyer'] === ['email' 
 $d = PedidoSharkPos::venta(['discounts' => 1000, 'total' => 11990] + $base, true);
 ok(array_sum(array_column($d['lines'], 'total')) == 11990 && min(array_column($d['lines'], 'total')) > 0, 'el cupón se reparte al peso');
 ok($d['document'] === 'factura', 'factura');
+$e = PedidoSharkPos::venta(['products' => [['name' => 'Libro', 'quantity' => 1, 'total' => 9990, 'exempt' => true]]] + $base);
+ok($e['lines'][0]['exempt'] === true && !isset($v['lines'][0]['exempt']), 'un producto sin impuesto va marcado');
 $g = PedidoSharkPos::venta(['discounts' => 9990, 'total' => 3000] + $base);
 ok(array_sum(array_column($g['lines'], 'total')) == 3000, 'cupón por todos los productos');
 ok(PedidoSharkPos::devolucion('3', '15', 4999.6) === ['id' => '3', 'order_id' => '15', 'amount' => 5000.0], 'devolución');

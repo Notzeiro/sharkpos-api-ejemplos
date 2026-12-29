@@ -147,8 +147,10 @@ export class SharkPos implements INodeType {
 			try {
 				const operation = this.getNodeParameter('operation', index) as string;
 				if (operation === 'emit') {
-					// Same execution and item, same key: n8n's "Retry On Fail" never issues the sale twice.
-					const key = (this.getNodeParameter('idempotencyKey', index) as string) || `n8n-${this.getExecutionId()}-${this.getNode().id}-${index}`;
+					// Same execution, run and item, same key: n8n's "Retry On Fail" never issues the sale twice. The run tells
+					// apart the rounds of a loop, where every item has the same index.
+					const run = this.getWorkflowDataProxy(index).$runIndex;
+					const key = (this.getNodeParameter('idempotencyKey', index) as string) || `n8n-${this.getExecutionId()}-${this.getNode().id}-${run}-${index}`;
 					const kind = this.getNodeParameter('documentKind', index) as string;
 					const found = await call('POST', EMIT[kind], {
 						body: json('body', index) as IDataObject,

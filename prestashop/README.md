@@ -10,5 +10,7 @@ tienda PrestaShop real.
 2. Comprime la carpeta `sharkpos`, súbela en Módulos y pega `webhook_url` y la clave.
 3. Los primeros pedidos quedan retenidos en SharkPOS para que los revises. Después activa `auto_emit` y `auto_credit_notes`.
 
-Si SharkPOS no responde, el pedido queda guardado en la tienda y se envía con el siguiente. Pruebas:
+4. En el cron de tu hosting llama cada 5 minutos a la dirección que muestra el módulo.
+
+Si SharkPOS no responde, el pedido queda guardado en la tienda y lo reintenta el cron. Pruebas:
 `php prestashop/pruebas/probar.php`.
