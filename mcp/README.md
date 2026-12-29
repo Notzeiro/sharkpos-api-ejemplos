@@ -72,6 +72,13 @@ En Windows usa barras normales o dobles barras invertidas en la ruta.
 | `sharkpos_resumen_documentos` | Totales del período por tipo y estado | No |
 | `sharkpos_verificar_documento_sii` | Pregunta al SII por un documento | No |
 | `sharkpos_descargar_pdf` | Guarda el PDF en disco y devuelve la ruta | No |
+| `sharkpos_registro_compras_ventas` | Totales del mes según el SII | No |
+| `sharkpos_estimar_iva` | IVA estimado del mes | No |
+| `sharkpos_facturas_recibidas` | Facturas de proveedores por aceptar y su plazo | No |
+| `sharkpos_folios` | Folios que quedan y vencimiento del certificado | No |
+| `sharkpos_validar_rut` | Valida un RUT y dice si emite documentos electrónicos | No |
+| `sharkpos_pedidos_de_tiendas` | Pedidos de Shopify, Jumpseller u otra tienda | No |
+| `sharkpos_conciliar_banco` | Cruza movimientos del banco con tus facturas | No |
 
 Las herramientas de emisión advierten en su descripción que, con una API key de producción, crean un documento
 tributario real y no se puede deshacer; con una key de sandbox no transmiten al SII. Un buen hábito: trabaja con la

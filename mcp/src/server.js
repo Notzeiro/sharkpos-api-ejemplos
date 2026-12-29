@@ -59,7 +59,7 @@ const safe = (fn) => async (args) => {
  */
 export function buildServer(client, options = {}) {
   const outputDir = options.outputDir ?? path.join(os.tmpdir(), "sharkpos-mcp");
-  const server = new McpServer({ name: "sharkpos", version: "0.1.0" });
+  const server = new McpServer({ name: "sharkpos", version: "0.2.0" });
 
   // ------------------------------------------------------------- Emisión
   if (!options.readOnly) {
@@ -212,6 +212,53 @@ export function buildServer(client, options = {}) {
       await writeFile(file, pdf);
       return ok({ path: file, bytes: pdf.length });
     }),
+  );
+
+  // --------------------------------------------- Gestión: solo consultan, nunca emiten ni aceptan nada
+  // Con request(): no dependen de la versión del SDK instalada.
+  const consulta = (nombre, title, description, inputSchema, ruta, params = (args) => args) => server.registerTool(
+    nombre,
+    { title, description: `${description} Solo lectura.`, inputSchema, annotations: { title, readOnlyHint: true, openWorldHint: true } },
+    safe(async (args) => ok(await client.request("GET", `/api/v1/dte/${typeof ruta === "function" ? ruta(args) : ruta}`, { params: params(args) }))),
+  );
+  const OPERACION = z.enum(["sales", "purchases"]).describe("sales = ventas; purchases = compras.");
+
+  consulta("sharkpos_registro_compras_ventas", "Registro de Compras y Ventas del SII",
+    "Totales del mes por tipo de documento según el SII, boletas incluidas. Necesita Herramientas de gestión en el RUT.",
+    { period: PERIOD, operation: OPERACION }, "rcv/summary/");
+  consulta("sharkpos_estimar_iva", "Estimar el IVA del mes",
+    "IVA débito, crédito y diferencia del mes, estimados desde el SII. Es una estimación: no incluye ajustes del contador, " +
+    "y no declara ni paga nada.",
+    { period: PERIOD, carryover: z.number().int().nonnegative().optional().describe("Remanente del mes anterior, en pesos.") },
+    "rcv/vat-estimate/");
+  consulta("sharkpos_facturas_recibidas", "Facturas recibidas por aceptar",
+    "Facturas de proveedores con su plazo de 8 días para aceptarlas o reclamarlas.",
+    { status: z.enum(["pending", "accepted", "claimed", "tacitly_accepted", "all"]).default("pending"), period: PERIOD.optional() }, "inbox/");
+  consulta("sharkpos_folios", "Folios disponibles", "Folios que quedan de un tipo de documento y vencimiento del certificado.",
+    { document_type: z.number().int().describe("39 boleta, 33 factura, 61 nota de crédito...") }, "caf/status/");
+  consulta("sharkpos_validar_rut", "Validar un RUT", "Comprueba el dígito verificador y si el RUT emite documentos electrónicos.",
+    { rut: z.string().regex(/^[\d.]{1,10}-?[\dkK]$/).describe("Con guion, p. ej. 76086428-5.") }, ({ rut }) => `taxpayers/${encodeURIComponent(rut)}/`, () => ({}));
+  consulta("sharkpos_pedidos_de_tiendas", "Pedidos de tiendas conectadas",
+    "Pedidos de Shopify, Jumpseller u otra tienda y su documento. REVIEW necesita una persona: explica su code y su message.",
+    { status: z.enum(["HELD", "PENDING", "EMITTED", "REVIEW", "IGNORED"]).optional() }, "stores/orders/");
+
+  server.registerTool(
+    "sharkpos_conciliar_banco",
+    {
+      title: "Conciliar movimientos del banco",
+      description:
+        "Cruza movimientos bancarios con las facturas del RUT y dice cuáles están pagadas y cuáles no. Los movimientos los " +
+        "entrega la persona (por ejemplo, desde la cartola que bajó): NUNCA pidas la clave del banco. No guarda nada.",
+      inputSchema: {
+        movements: z.array(z.object({
+          id: z.string().optional(), date: DATE, amount: z.number().int().describe("Positivo si es abono, negativo si es cargo."),
+          description: z.string().optional(), counterpart_rut: z.string().optional(),
+        })).min(1).max(5000),
+        include_purchases: z.boolean().default(false).describe("Cruzar los cargos con las compras del SII; demora más."),
+      },
+      annotations: { title: "Conciliar banco", readOnlyHint: true, openWorldHint: true },
+    },
+    safe(async (args) => ok(await client.request("POST", "/api/v1/dte/bank/reconcile/", { body: args, retryUnsafe: true }))),
   );
 
   return server;

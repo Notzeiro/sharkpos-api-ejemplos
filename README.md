@@ -8,14 +8,17 @@ al SII y te avisamos el resultado.
 |---|---|---|
 | `python/` | **SDK `sharkpos`** (sin dependencias) y el ejemplo suelto `boleta.py` | [Python](https://api.sharkpos.cl/guias/boleta-electronica-python/) |
 | `node/` | **SDK `sharkpos`** (ESM, tipos, `fetch` nativo, Node 18+) y el ejemplo `boleta.mjs` | [Node](https://api.sharkpos.cl/guias/boleta-electronica-node/) |
-| `php/` | Cliente de un archivo `SharkposClient.php` (cURL) y ejemplos de cURL y Laravel | [PHP](https://api.sharkpos.cl/guias/boleta-electronica-php/) |
+| `php/` | Cliente de un archivo `SharkposClient.php` (cURL, también por Composer) y ejemplos de cURL y Laravel | [PHP](https://api.sharkpos.cl/guias/boleta-electronica-php/) |
+| `dotnet/` | Cliente para C#, VB.NET y F# (.NET Framework 4.6.2 a .NET 8) | |
+| `n8n/` | Nodo de n8n: emitir, consultar, bajar el PDF y conciliar | |
+| `prestashop/` | Módulo para PrestaShop (preliminar) | |
 | `postman/` | Colección Postman generada desde el OpenAPI (`generar.py`) | |
 | `mcp/` | Servidor MCP para que agentes de IA emitan, consulten y verifiquen | |
 | `claude-code/` | Skill para que Claude Code integre la API siguiendo las reglas oficiales | [Con Claude Code](https://api.sharkpos.cl/guias/boleta-electronica-con-claude-code/) |
 
 ## Empezar
 
-1. Pide tu API key de prueba gratis en <https://api.sharkpos.cl/sandbox/> (2 horas, 6 horas, 24 horas o 7 días;
+1. Pide tu API key de prueba gratis en <https://api.sharkpos.cl/sandbox/> (2, 6 o 24 horas, renovable;
    empresa de prueba con certificado y folios ya cargados; el SII está simulado).
 2. `export SHARKPOS_API_KEY=...` y ejecuta el ejemplo de tu lenguaje. La base URL de pruebas es
    `https://sandbox.sharkpos.cl`.

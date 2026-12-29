@@ -3,7 +3,7 @@
   "name": "io.github.Notzeiro/sharkpos-mcp",
   "title": "SharkPOS API (emitir DTE del SII)",
   "description": "Emite y consulta boletas y facturas electrónicas del SII de Chile con SharkPOS API.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "websiteUrl": "https://api.sharkpos.cl/docs#agentes",
   "repository": {
     "url": "https://github.com/Notzeiro/sharkpos-api-ejemplos",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "sharkpos-mcp",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },

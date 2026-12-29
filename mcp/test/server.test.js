@@ -30,8 +30,10 @@ test("lista las herramientas y avisa que emitir genera un documento real", async
   const { tools } = await client.listTools();
   const nombres = tools.map((t) => t.name).sort();
   assert.deepEqual(nombres, [
-    "sharkpos_consultar_estado", "sharkpos_descargar_pdf", "sharkpos_emitir_boleta", "sharkpos_emitir_documento",
-    "sharkpos_listar_documentos", "sharkpos_resumen_documentos", "sharkpos_verificar_documento_sii",
+    "sharkpos_conciliar_banco", "sharkpos_consultar_estado", "sharkpos_descargar_pdf", "sharkpos_emitir_boleta",
+    "sharkpos_emitir_documento", "sharkpos_estimar_iva", "sharkpos_facturas_recibidas", "sharkpos_folios",
+    "sharkpos_listar_documentos", "sharkpos_pedidos_de_tiendas", "sharkpos_registro_compras_ventas",
+    "sharkpos_resumen_documentos", "sharkpos_validar_rut", "sharkpos_verificar_documento_sii",
   ]);
   for (const t of tools.filter((x) => x.name.startsWith("sharkpos_emitir"))) {
     assert.match(t.description, /REAL/);
@@ -44,7 +46,7 @@ test("modo solo lectura no expone las herramientas de emisión", async () => {
   const { client } = await conectar(() => json(200, {}), { readOnly: true });
   const { tools } = await client.listTools();
   assert.ok(!tools.some((t) => t.name.startsWith("sharkpos_emitir")));
-  assert.equal(tools.length, 5);
+  assert.equal(tools.length, 12);
 });
 
 test("emitir boleta envía Bearer, clave de idempotencia y el cuerpo", async () => {
@@ -107,4 +109,20 @@ test("descargar PDF lo guarda en la carpeta indicada", async () => {
   assert.equal((await readFile(file)).toString(), "%PDF-1.4 fake");
   assert.ok(file.startsWith(dir));
   assert.match(llamadas[0].url, /paper_width=58/);
+});
+
+test("las herramientas de gestión solo consultan y usan su ruta", async () => {
+  const { client, llamadas } = await conectar(() => json(200, { status: "ok" }), { readOnly: true });
+  const llamar = (name, args) => client.callTool({ name, arguments: args });
+  await llamar("sharkpos_registro_compras_ventas", { period: "2026-11", operation: "sales" });
+  await llamar("sharkpos_estimar_iva", { period: "2026-11" });
+  await llamar("sharkpos_facturas_recibidas", {});
+  await llamar("sharkpos_validar_rut", { rut: "76086428-5" });
+  assert.ok((await llamar("sharkpos_validar_rut", { rut: "../account" })).isError);
+  await llamar("sharkpos_conciliar_banco", { movements: [{ date: "2026-12-12", amount: 119000 }] });
+  assert.deepEqual(llamadas.map((l) => l.url.replace("http://simulado.local/api/v1/dte/", "")), [
+    "rcv/summary/?period=2026-11&operation=sales", "rcv/vat-estimate/?period=2026-11", "inbox/?status=pending",
+    "taxpayers/76086428-5/", "bank/reconcile/",
+  ]);
+  assert.equal(JSON.parse(llamadas.at(-1).init.body).movements[0].amount, 119000);
 });

@@ -1,6 +1,6 @@
 {
   "name": "sharkpos-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Servidor MCP de SharkPOS API: emite y consulta boletas y facturas electrónicas del SII de Chile desde Claude, Cursor o Codex (sandbox por defecto).",
   "type": "module",
   "bin": {
