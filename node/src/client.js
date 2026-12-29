@@ -3,7 +3,7 @@ import { ConnectionFailedError, SharkposError, errorForStatus } from "./errors.j
 
 export const PRODUCTION_URL = "https://api.sharkpos.cl";
 export const SANDBOX_URL = "https://sandbox.sharkpos.cl";
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
 const MAX_WAIT = 60; // segundos
@@ -226,6 +226,46 @@ export class SharkposClient {
   claimInvoices(documents, claimReason) {
     return this.request("POST", "/api/v1/dte/inbox/actions/", { body: { action: "claim", claim_reason: claimReason, documents } });
   }
+
+  // ------------------------------------------------------ Lotes y recurrencias
+
+  /** Hasta 500 documentos en segundo plano. Cada uno: { document_type, idempotency_key, document }. */
+  emitBatch(documents, idempotencyKey) { return this._emit("/api/v1/dte/documents/batch/", { documents }, idempotencyKey); }
+  getBatch(batchId, { status, page } = {}) { return this.request("GET", `/api/v1/dte/documents/batch/${batchId}/`, { params: { status, page } }); }
+
+  listSchedules({ page } = {}) { return this.request("GET", "/api/v1/dte/schedules/", { params: { page } }); }
+  /** Documento que se emite solo: { name, document_type, document, day, every_months, start_date, end_date }. */
+  createSchedule(fields) { return this.request("POST", "/api/v1/dte/schedules/", { body: fields }); }
+  getSchedule(id) { return this.request("GET", `/api/v1/dte/schedules/${id}/`); }
+  updateSchedule(id, fields) { return this.request("PATCH", `/api/v1/dte/schedules/${id}/`, { body: fields }); }
+  deleteSchedule(id) { return this.request("DELETE", `/api/v1/dte/schedules/${id}/`); }
+  /** El documento que saldría la próxima vez, sin emitirlo. */
+  previewSchedule(id) { return this.request("GET", `/api/v1/dte/schedules/${id}/preview/`); }
+
+  // ------------------------------------------------------ Banco y contabilidad
+
+  /** Cruza movimientos del banco con tus facturas. No se guarda nada y no se conecta a tu banco. */
+  reconcileBank({ movements, include_purchases, lookback_days }) {
+    return this.request("POST", "/api/v1/dte/bank/reconcile/", { body: { movements, include_purchases, lookback_days }, retryUnsafe: true });
+  }
+  _accounting({ period, operation, accounts = {} }, format) {
+    const codes = Object.fromEntries(Object.entries(accounts).map(([name, code]) => [`account.${name}`, code]));
+    return ["GET", "/api/v1/dte/accounting/entries/", { params: { period, operation, format, ...codes } }];
+  }
+  /** Asientos contables del mes. accounts: { customers: "1-1-04", sales: "4-1-01", ... }. */
+  getAccountingEntries(options) { return this.request(...this._accounting(options, "json")); }
+  /** Los mismos asientos como archivo (Buffer): "xlsx" o "csv". */
+  async exportAccountingEntries(options, format = "xlsx") { return (await this.requestRaw(...this._accounting(options, format))).buffer; }
+
+  // ------------------------------------------------------------------- Tiendas
+
+  listStores() { return this.request("GET", "/api/v1/dte/stores/"); }
+  connectStore(fields) { return this.request("POST", "/api/v1/dte/stores/", { body: fields }); }
+  updateStore(id, fields) { return this.request("PATCH", `/api/v1/dte/stores/${id}/`, { body: fields }); }
+  disconnectStore(id) { return this.request("DELETE", `/api/v1/dte/stores/${id}/`); }
+  listStoreOrders({ status, page } = {}) { return this.request("GET", "/api/v1/dte/stores/orders/", { params: { status, page } }); }
+  /** Emite un pedido retenido. receptor completa una factura; amount, los pesos de una devolución. */
+  retryStoreOrder(id, { receptor, amount } = {}) { return this.request("POST", `/api/v1/dte/stores/orders/${id}/retry/`, { body: { receptor, amount } }); }
 
   // ---------------------------------------------------------------- Webhooks
 

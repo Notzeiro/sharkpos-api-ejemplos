@@ -1,0 +1,23 @@
+{
+  "name": "sharkpos/sharkpos",
+  "description": "Cliente de SharkPOS API: boleta y factura electrónica del SII de Chile.",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://api.sharkpos.cl/docs",
+  "authors": [
+    {
+      "name": "ZEIRO SpA",
+      "email": "contacto@sharkpos.cl"
+    }
+  ],
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "classmap": [
+      "SharkposClient.php"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>SharkPos</RootNamespace>
+    <PackageId>SharkPos</PackageId>
+    <Version>0.2.0</Version>
+    <Authors>ZEIRO SpA</Authors>
+    <Description>Cliente de SharkPOS API: boleta y factura electrónica del SII de Chile.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://api.sharkpos.cl/docs</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Notzeiro/sharkpos-api-ejemplos</RepositoryUrl>
+    <PackageTags>sii;dte;boleta;factura;chile;facturacion-electronica</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
+  </ItemGroup>
+</Project>

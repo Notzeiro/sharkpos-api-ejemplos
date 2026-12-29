@@ -22,7 +22,7 @@ from .types import JSON, Document, DocumentStatus
 
 PRODUCTION_URL = "https://api.sharkpos.cl"
 SANDBOX_URL = "https://sandbox.sharkpos.cl"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 _RETRY_STATUS = (429, 500, 502, 503, 504)
 _MAX_WAIT = 60.0
 
@@ -389,6 +389,78 @@ class SharkposClient:
         """Reclama facturas recibidas ante el SII. ``claim_reason``: ``RCD``, ``RFP`` o ``RFT``."""
         return self.request("POST", "/api/v1/dte/inbox/actions/", json_body={
             "action": "claim", "claim_reason": claim_reason, "documents": list(documents)})
+
+    # ------------------------------------------------------ Lotes y recurrencias
+
+    def emit_batch(self, documents: Sequence[Mapping[str, Any]], idempotency_key: Optional[str] = None) -> JSON:
+        """Hasta 500 documentos en segundo plano. Cada uno: ``document_type``, ``idempotency_key``, ``document``."""
+        return self._emit("/api/v1/dte/documents/batch/", {"documents": list(documents)}, idempotency_key)
+
+    def get_batch(self, batch_id: str, status: Optional[str] = None, page: Optional[int] = None) -> JSON:
+        """Avance de un lote y resultado de cada documento."""
+        return self.request("GET", f"/api/v1/dte/documents/batch/{batch_id}/", params={"status": status, "page": page})
+
+    def list_schedules(self, page: Optional[int] = None) -> JSON:
+        return self.request("GET", "/api/v1/dte/schedules/", params={"page": page})
+
+    def create_schedule(self, **fields: Any) -> JSON:
+        """Documento que se emite solo: ``name``, ``document_type``, ``document``, ``day`` y ``every_months``."""
+        return self.request("POST", "/api/v1/dte/schedules/", json_body=fields)
+
+    def get_schedule(self, schedule_id: str) -> JSON:
+        return self.request("GET", f"/api/v1/dte/schedules/{schedule_id}/")
+
+    def update_schedule(self, schedule_id: str, **fields: Any) -> JSON:
+        return self.request("PATCH", f"/api/v1/dte/schedules/{schedule_id}/", json_body=fields)
+
+    def delete_schedule(self, schedule_id: str) -> JSON:
+        return self.request("DELETE", f"/api/v1/dte/schedules/{schedule_id}/")
+
+    def preview_schedule(self, schedule_id: str) -> JSON:
+        """El documento que saldría la próxima vez, sin emitirlo."""
+        return self.request("GET", f"/api/v1/dte/schedules/{schedule_id}/preview/")
+
+    # ------------------------------------------------------ Banco y contabilidad
+
+    def reconcile_bank(self, movements: Sequence[Mapping[str, Any]], include_purchases: bool = False,
+                       lookback_days: int = 90) -> JSON:
+        """Cruza movimientos del banco con tus facturas. No se guarda nada y no se conecta a tu banco."""
+        return self.request("POST", "/api/v1/dte/bank/reconcile/", retry_unsafe=True, json_body={
+            "movements": list(movements), "include_purchases": include_purchases, "lookback_days": lookback_days})
+
+    @staticmethod
+    def _accounting_params(period: str, operation: Optional[str], accounts: Optional[Mapping[str, str]], fmt: str) -> dict:
+        return {"period": period, "operation": operation, "format": fmt,
+                **{f"account.{name}": code for name, code in (accounts or {}).items()}}
+
+    def get_accounting_entries(self, period: str, operation: Optional[str] = None,
+                               accounts: Optional[Mapping[str, str]] = None) -> JSON:
+        """Asientos contables del mes. ``accounts``: ``{"customers": "1-1-04", "sales": "4-1-01"}``."""
+        return self.request("GET", "/api/v1/dte/accounting/entries/",
+                            params=self._accounting_params(period, operation, accounts, "json"))
+
+    # ------------------------------------------------------------------- Tiendas
+
+    def list_stores(self) -> JSON:
+        return self.request("GET", "/api/v1/dte/stores/")
+
+    def connect_store(self, platform: str, shop_domain: str, **options: Any) -> JSON:
+        """``platform``: ``shopify``, ``jumpseller`` o ``custom``. La respuesta trae ``webhook_url``."""
+        return self.request("POST", "/api/v1/dte/stores/",
+                            json_body={"platform": platform, "shop_domain": shop_domain, **options})
+
+    def update_store(self, store_id: str, **options: Any) -> JSON:
+        return self.request("PATCH", f"/api/v1/dte/stores/{store_id}/", json_body=options)
+
+    def disconnect_store(self, store_id: str) -> JSON:
+        return self.request("DELETE", f"/api/v1/dte/stores/{store_id}/")
+
+    def list_store_orders(self, status: Optional[str] = None, page: Optional[int] = None) -> JSON:
+        return self.request("GET", "/api/v1/dte/stores/orders/", params={"status": status, "page": page})
+
+    def retry_store_order(self, order_id: str, **options: Any) -> JSON:
+        """Emite un pedido retenido. ``receptor`` completa una factura; ``amount``, los pesos de una devolución."""
+        return self.request("POST", f"/api/v1/dte/stores/orders/{order_id}/retry/", json_body=options)
 
     # -------------------------------------------------------------- Webhooks
 

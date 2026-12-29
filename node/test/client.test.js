@@ -199,3 +199,26 @@ test("webhook: cuerpo alterado, timestamp viejo y headers faltantes", () => {
     (e) => e.code === "WEBHOOK_TIMESTAMP_EXPIRED");
   assert.throws(() => verifyWebhook("{}", {}, SECRET), (e) => e.code === "WEBHOOK_HEADERS_MISSING");
 });
+
+test("lote, recurrencias, banco, asientos y tiendas usan su ruta y su cuerpo", async () => {
+  on("POST", "/api/v1/dte/documents/batch/", 202, { batch_id: "b1" });
+  on("GET", "/api/v1/dte/accounting/entries/", 200, Buffer.from("PK"));
+  on("POST", "/api/v1/dte/bank/reconcile/", 503, { code: "X" });
+  on("POST", "/api/v1/dte/bank/reconcile/", 200, { movements: [] });
+  on("POST", "/api/v1/dte/stores/orders/o1/retry/", 202, { status: "accepted" });
+  on("GET", "/api/v1/dte/schedules/s1/preview/", 200, { document: {} });
+
+  assert.equal((await client.emitBatch([{ document_type: 39, idempotency_key: "cuota-01", document: {} }], "lote-01")).batch_id, "b1");
+  assert.equal(requests[0].headers["idempotency-key"], "lote-01");
+  assert.equal(requests[0].body.documents.length, 1);
+
+  const file = await client.exportAccountingEntries({ period: "2026-11", accounts: { customers: "1-1-04" } });
+  assert.equal(file.toString(), "PK");
+  assert.equal(requests[1].path, "/api/v1/dte/accounting/entries/?period=2026-11&format=xlsx&account.customers=1-1-04");
+
+  // Conciliar no cambia nada: se reintenta aunque no lleve clave.
+  assert.deepEqual((await client.reconcileBank({ movements: [{ date: "2026-12-12", amount: 1 }] })).movements, []);
+  await client.retryStoreOrder("o1", { amount: 1000 });
+  assert.deepEqual(requests.at(-1).body, { amount: 1000 });
+  await client.previewSchedule("s1");
+});

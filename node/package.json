@@ -1,6 +1,6 @@
 {
   "name": "sharkpos",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Cliente oficial de SharkPOS API: boleta y factura electrónica del SII de Chile (Chilean electronic invoicing).",
   "type": "module",
   "main": "./src/index.js",

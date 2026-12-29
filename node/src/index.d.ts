@@ -144,6 +144,9 @@ export interface RawResponse {
   buffer: Buffer;
 }
 
+export interface BankMovement { id?: string; date: string; amount: number; description?: string; counterpart_rut?: string; reference?: string }
+export interface AccountingOptions { period: string; operation?: "sales" | "purchases"; accounts?: Record<string, string> }
+
 export class SharkposClient {
   constructor(options?: ClientOptions);
   readonly baseUrl: string;
@@ -192,6 +195,23 @@ export class SharkposClient {
   acceptInvoices(documents: InboxDocument[]): Promise<Json>;
   claimInvoices(documents: InboxDocument[], claimReason: "RCD" | "RFP" | "RFT"): Promise<Json>;
 
+  emitBatch(documents: { document_type: number; idempotency_key: string; document: Json }[], idempotencyKey?: string): Promise<Json>;
+  getBatch(batchId: string, options?: { status?: "PENDING" | "EMITTED" | "FAILED"; page?: number }): Promise<Json>;
+  listSchedules(options?: { page?: number }): Promise<Json>;
+  createSchedule(fields: Json): Promise<Json>;
+  getSchedule(id: string): Promise<Json>;
+  updateSchedule(id: string, fields: Json): Promise<Json>;
+  deleteSchedule(id: string): Promise<Json>;
+  previewSchedule(id: string): Promise<Json>;
+  reconcileBank(args: { movements: BankMovement[]; include_purchases?: boolean; lookback_days?: number }): Promise<Json>;
+  getAccountingEntries(options: AccountingOptions): Promise<Json>;
+  exportAccountingEntries(options: AccountingOptions, format?: "xlsx" | "csv"): Promise<Buffer>;
+  listStores(): Promise<Json>;
+  connectStore(fields: Json): Promise<Json>;
+  updateStore(id: string, fields: Json): Promise<Json>;
+  disconnectStore(id: string): Promise<Json>;
+  listStoreOrders(options?: { status?: string; page?: number }): Promise<Json>;
+  retryStoreOrder(id: string, options?: { receptor?: Json; amount?: number }): Promise<Json>;
   listWebhooks(): Promise<Json>;
   listWebhookEventTypes(): Promise<Json>;
   createWebhook(args: { url: string; event_types?: string[]; description?: string }): Promise<Json>;

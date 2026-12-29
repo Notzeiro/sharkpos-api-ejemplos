@@ -75,6 +75,20 @@ class ClientTests(unittest.TestCase):
     def tearDown(self):
         self.mock.close()
 
+    def test_batches_bank_accounting_and_stores(self):
+        self.mock.on("POST", "/api/v1/dte/documents/batch/", 202, {"batch_id": "b1"})
+        self.mock.on("POST", "/api/v1/dte/bank/reconcile/", 503, {"code": "X"})
+        self.mock.on("POST", "/api/v1/dte/bank/reconcile/", 200, {"movements": []})
+        self.mock.on("GET", "/api/v1/dte/accounting/entries/", 200, {"entries": []})
+        self.mock.on("POST", "/api/v1/dte/stores/", 201, {"store": {"webhook_url": "https://x"}})
+        self.client.emit_batch([{"document_type": 39, "idempotency_key": "cuota-01", "document": {}}], "lote-01")
+        self.assertEqual(self.mock.requests[0]["headers"]["idempotency-key"], "lote-01")
+        self.assertEqual(self.client.reconcile_bank([{"date": "2026-12-12", "amount": 1}])["movements"], [])
+        self.client.get_accounting_entries("2026-11", accounts={"customers": "1-1-04"})
+        self.assertIn("account.customers=1-1-04", self.mock.requests[-1]["path"])
+        self.client.connect_store("shopify", "x.myshopify.com", auto_emit=False)
+        self.assertEqual(self.mock.requests[-1]["body"]["auto_emit"], False)
+
     def test_requires_api_key(self):
         os.environ.pop("SHARKPOS_API_KEY", None)
         with self.assertRaises(SharkposError) as ctx:

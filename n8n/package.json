@@ -1,0 +1,19 @@
+{
+  "name": "n8n-nodes-sharkpos",
+  "version": "0.1.0",
+  "description": "n8n node for SharkPOS API: Chilean electronic invoicing (boleta, factura, SII).",
+  "license": "MIT",
+  "homepage": "https://api.sharkpos.cl/docs",
+  "author": { "name": "ZEIRO SpA", "email": "contacto@sharkpos.cl" },
+  "repository": { "type": "git", "url": "git+https://github.com/Notzeiro/sharkpos-api-ejemplos.git", "directory": "n8n" },
+  "keywords": ["n8n-community-node-package", "sii", "chile", "invoicing", "dte"],
+  "files": ["dist"],
+  "scripts": { "build": "tsc && node copy-icons.js", "test": "npm run build && node --test \"test/*.test.js\"" },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": ["dist/credentials/SharkPosApi.credentials.js"],
+    "nodes": ["dist/nodes/SharkPos/SharkPos.node.js"]
+  },
+  "devDependencies": { "n8n-workflow": "*", "typescript": "^5.5.0", "@types/node": "^20.0.0" },
+  "peerDependencies": { "n8n-workflow": "*" }
+}

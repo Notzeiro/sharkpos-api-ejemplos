@@ -113,6 +113,48 @@ class SharkposClient
         }
     }
 
+    // -------------------------------------- Lotes, recurrencias, banco y tiendas
+
+    /** Hasta 500 documentos en segundo plano. Cada uno: document_type, idempotency_key y document. */
+    public function emitirLote(array $documentos, ?string $idempotencyKey = null): array
+    {
+        return $this->emitir('/api/v1/dte/documents/batch/', ['documents' => $documentos], $idempotencyKey);
+    }
+
+    /** Avance de un lote y resultado de cada documento. */
+    public function lote(string $loteId, array $filtros = []): array
+    {
+        return $this->json('GET', "/api/v1/dte/documents/batch/$loteId/", $filtros);
+    }
+
+    /** Documento que se emite solo cada mes: name, document_type, document, day y every_months. */
+    public function crearRecurrencia(array $campos): array
+    {
+        return $this->json('POST', '/api/v1/dte/schedules/', [], $campos);
+    }
+
+    /** Cruza movimientos del banco con tus facturas. No se guarda nada y no se conecta a tu banco. */
+    public function conciliarBanco(array $movimientos, bool $conCompras = false): array
+    {
+        return $this->json('POST', '/api/v1/dte/bank/reconcile/', [], ['movements' => $movimientos, 'include_purchases' => $conCompras]);
+    }
+
+    /** Asientos contables del mes como archivo binario. $cuentas: ['customers' => '1-1-04', 'sales' => '4-1-01']. */
+    public function asientos(string $periodo, array $cuentas = [], string $formato = 'xlsx'): string
+    {
+        $query = ['period' => $periodo, 'format' => $formato];
+        foreach ($cuentas as $nombre => $codigo) {
+            $query["account.$nombre"] = $codigo;
+        }
+        return $this->solicitar('GET', '/api/v1/dte/accounting/entries/', $query)['body'];
+    }
+
+    /** Cualquier otra ruta de la API: devuelve el JSON. */
+    public function llamar(string $metodo, string $ruta, array $query = [], ?array $body = null, ?string $idempotencyKey = null): array
+    {
+        return $this->json(strtoupper($metodo), $ruta, $query, $body, $idempotencyKey);
+    }
+
     // ------------------------------------------------------------- Internos
 
     private function emitir(string $ruta, array $body, ?string $clave): array
@@ -142,7 +184,7 @@ class SharkposClient
 
         for ($intento = 0;; $intento++) {
             $cabeceras = [];
-            $headers = ['Authorization: Bearer ' . $this->apiKey, 'Accept: application/json', 'User-Agent: sharkpos-php/0.1.0'];
+            $headers = ['Authorization: Bearer ' . $this->apiKey, 'Accept: application/json', 'User-Agent: sharkpos-php/0.2.0'];
             if ($body !== null) {
                 $headers[] = 'Content-Type: application/json';
             }
