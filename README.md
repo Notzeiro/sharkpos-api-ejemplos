@@ -15,7 +15,8 @@ al SII y te avisamos el resultado.
 | `fintoc/` | Leer tus movimientos de Fintoc y conciliarlos con tus facturas (preliminar) | |
 | `zapier/` | Integración de Zapier: boleta, factura y consulta (preliminar) | |
 | `make/` | Receta para emitir desde el módulo HTTP de Make | |
-| `prestashop/` | Módulo para PrestaShop (preliminar) | |
+| `prestashop/` | Módulo para PrestaShop, probado en 8.2 | |
+| `mercadolibre/` | Boleta de cada venta de Mercado Libre, con tu propia aplicación (preliminar) | |
 | `postman/` | Colección Postman generada desde el OpenAPI (`generar.py`) | |
 | `mcp/` | Servidor MCP para que agentes de IA emitan, consulten y verifiquen | |
 | `claude-code/` | Skill para que Claude Code integre la API siguiendo las reglas oficiales | [Con Claude Code](https://api.sharkpos.cl/guias/boleta-electronica-con-claude-code/) |
