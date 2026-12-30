@@ -54,8 +54,8 @@ test("lo no pagado, lo anulado y otra moneda no llevan boleta", () => {
 test("cada venta y cada devolución se manda una vez", async () => {
   const orders = [order(1), order(2)];
   await shop(orders, async ({ once, seen, state }) => {
-    assert.deepEqual(await once(), { sales: 2, refunds: 0 });
-    assert.deepEqual(await once(), { sales: 0, refunds: 0 });
+    assert.deepEqual(await once(), { sales: 2, refunds: 0, before: 0 });
+    assert.deepEqual(await once(), { sales: 0, refunds: 0, before: 0 });
     orders[0].payments[0].transaction_amount_refunded = 3990;
     await once();
     orders[0].payments[0].transaction_amount_refunded = 15970;
@@ -71,7 +71,7 @@ test("cada venta y cada devolución se manda una vez", async () => {
 
 test("una devolución de antes de conectar no se manda", async () => {
   await shop([order(1, { status: "cancelled", payments: [{ transaction_amount_refunded: 15970 }] })], async ({ once, seen }) => {
-    assert.deepEqual(await once(), { sales: 0, refunds: 0 });
+    assert.deepEqual(await once(), { sales: 0, refunds: 0, before: 0 });
     assert.equal(seen.events.length, 0);
   });
   assert.equal(toRefund(order(1)), null);
@@ -85,15 +85,18 @@ test("si SharkPOS no responde, el token nuevo queda guardado y la próxima vuelt
     assert.equal(saved[0].refreshToken, "TG-1");
     assert.equal(state.since, since);
     down = false;
-    assert.deepEqual(await once(), { sales: 1, refunds: 0 });
+    assert.deepEqual(await once(), { sales: 1, refunds: 0, before: 0 });
     assert.deepEqual(seen.events.map(([, body]) => body.id), ["1", "2"]);
   }, { broken: (seen) => down && seen.events.length === 1 });
 });
 
 test("una venta anterior a la conexión no recibe otra boleta aunque cambie después", async () => {
-  await shop([order(1, { date_created: "2026-12-20T10:00:00.000-03:00" }), order(2, { date_created: undefined })], async ({ once }) => {
+  const old = "2026-12-20T10:00:00.000-03:00";
+  await shop([order(1, { date_created: old }), order(2, { date_created: undefined }),
+    order(3, { date_created: old, payments: [{ date_approved: "2026-12-30T12:00:00.000-03:00" }] })], async ({ once, seen }) => {
+    assert.deepEqual(await once(), { sales: 1, refunds: 0, before: 2 }); // la tercera se creó antes y se pagó después
     assert.equal((await once()).sales, 0);
-    assert.equal((await once()).sales, 0);
+    assert.deepEqual(seen.events.map(([, body]) => body.id), ["3"]);
   });
 });
 

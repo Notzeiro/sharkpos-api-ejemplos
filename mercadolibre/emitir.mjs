@@ -15,6 +15,12 @@ export function toSale(order) {
   return { id: String(order.id), number: `ML ${order.id}`, currency: "CLP", total: order.total_amount, lines, document: "boleta", buyer: {} };
 }
 
+/** Cuándo se pagó: una compra de ayer pagada hoy en efectivo es una venta de hoy. */
+export function paidAt(order) {
+  const moments = (order.payments ?? []).filter((payment) => payment.date_approved).map((payment) => new Date(payment.date_approved).getTime());
+  return moments.length ? Math.max(...moments) : new Date(order.date_closed ?? order.date_created).getTime();
+}
+
 /** Lo devuelto de una venta. El id lleva el total devuelto: si después se devuelve más, es otro aviso por la diferencia. */
 export function toRefund(order, sent = 0) {
   const total = (order.payments ?? []).reduce((sum, payment) => sum + (payment.transaction_amount_refunded ?? 0), 0);
@@ -62,12 +68,14 @@ export async function send(event, body, { webhookUrl, secret }) {
 export async function run({ clientId, clientSecret, webhookUrl, secret, state, save, now = new Date(), base }) {
   const { token, seller } = await refresh({ clientId, clientSecret, state, save, base });
   const orders = await readOrders({ token, seller, since: state.since, base });
-  const count = { sales: 0, refunds: 0 };
+  const count = { sales: 0, refunds: 0, before: 0 };
   state.sold ??= {};
-  state.from ??= state.since; // la búsqueda trae ventas antiguas que cambiaron hoy: esas ya tienen su boleta
+  state.from ??= state.since; // la búsqueda trae ventas antiguas que cambiaron hoy: las pagadas antes ya tienen su boleta
   for (const order of orders) {
     const sale = toSale(order);
-    if (sale && !(order.id in state.sold) && new Date(order.date_created) >= new Date(state.from)) {
+    const isNew = sale && !(order.id in state.sold);
+    if (isNew && !(paidAt(order) >= new Date(state.from).getTime())) count.before += 1;
+    else if (isNew) {
       await send("order.paid", sale, { webhookUrl, secret });
       state.sold[order.id] = 0;
       await save(state);
@@ -108,4 +116,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!state.refreshToken || !state.since) throw new Error(`${ESTADO} necesita refreshToken y since. Mira README.md.`);
   const count = await run({ clientId: ML_CLIENT_ID, clientSecret: ML_CLIENT_SECRET, webhookUrl: SHARKPOS_WEBHOOK_URL, secret: SHARKPOS_SIGNING_SECRET, state, save: file.save });
   console.log(`Ventas enviadas: ${count.sales}. Devoluciones: ${count.refunds}.`);
+  if (count.before) console.log(`${count.before} ventas pagadas antes de conectar no se enviaron: revisa que tengan su boleta.`);
 }
