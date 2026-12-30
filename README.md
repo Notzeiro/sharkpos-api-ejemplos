@@ -23,7 +23,7 @@ al SII y te avisamos el resultado.
 
 ## Empezar
 
-1. Pide tu API key de prueba gratis en <https://api.sharkpos.cl/sandbox/> (2, 6 o 24 horas, renovable;
+1. Pide tu API key de prueba gratis en <https://api.sharkpos.cl/sandbox/> (7 días, renovable;
    empresa de prueba con certificado y folios ya cargados; el SII está simulado).
 2. `export SHARKPOS_API_KEY=...` y ejecuta el ejemplo de tu lenguaje. La base URL de pruebas es
    `https://sandbox.sharkpos.cl`.
