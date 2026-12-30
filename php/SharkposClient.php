@@ -205,6 +205,10 @@ class SharkposClient
                     return strlen($linea);
                 },
             ]);
+            if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA') && !ini_get('curl.cainfo')) {
+                // PHP en Windows viene sin lista de certificados: se verifica con la de Windows.
+                curl_setopt($ch, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+            }
             if ($body !== null) {
                 curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
             }
@@ -218,7 +222,9 @@ class SharkposClient
 
             if ($errno !== 0) {
                 if (!$seguro || $intento >= $this->maxRetries) {
-                    throw new SharkposException("No se pudo conectar con SharkPOS API ($detalle).", 'CONNECTION_FAILED', 'Revisa tu conexión y reintenta con la misma Idempotency-Key.');
+                    throw new SharkposException("No se pudo conectar con SharkPOS API ($detalle).", 'CONNECTION_FAILED', $errno === 60
+                        ? 'PHP no tiene la lista de certificados: descarga https://curl.se/ca/cacert.pem y ponla en curl.cainfo de tu php.ini. No desactives la verificación.'
+                        : 'Revisa tu conexión y reintenta con la misma Idempotency-Key.');
                 }
             } elseif ($estado >= 200 && $estado < 300) {
                 return ['status' => $estado, 'body' => (string) $contenido];
