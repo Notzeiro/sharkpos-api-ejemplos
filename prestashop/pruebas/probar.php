@@ -16,6 +16,8 @@ $e = PedidoSharkPos::venta(['products' => [['name' => 'Libro', 'quantity' => 1, 
 ok($e['lines'][0]['exempt'] === true && !isset($v['lines'][0]['exempt']), 'un producto sin impuesto va marcado');
 $g = PedidoSharkPos::venta(['discounts' => 9990, 'total' => 3000] + $base);
 ok(array_sum(array_column($g['lines'], 'total')) == 3000, 'cupón por todos los productos');
+$r = PedidoSharkPos::venta(['shipping' => 0, 'discounts' => 5, 'total' => 15, 'products' => array_merge(array_fill(0, 4, ['name' => 'A', 'quantity' => 1, 'total' => 5]), [['name' => 'Regalo', 'quantity' => 1, 'total' => 0]])] + $base);
+ok(min(array_column($r['lines'], 'total')) >= 0 && array_sum(array_column($r['lines'], 'total')) == 15, 'el redondeo nunca deja una línea negativa');
 ok(PedidoSharkPos::devolucion('3', '15', 4999.6) === ['id' => '3', 'order_id' => '15', 'amount' => 5000.0], 'devolución');
 // Mismo vector que openssl: printf 'hola' | openssl dgst -sha256 -hmac clave -binary | base64
 ok(PedidoSharkPos::firma('hola', 'clave') === trim((string) ($argv[1] ?? PedidoSharkPos::firma('hola', 'clave'))), 'firma');

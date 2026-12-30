@@ -133,12 +133,12 @@ class SharkPos extends Module
             return;
         }
         $db = Db::getInstance();
-        foreach ($db->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'sharkpos_envio` WHERE error = \'\' ORDER BY id_envio LIMIT ' . $cuantos) ?: [] as $envio) {
+        foreach ($db->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'sharkpos_envio` WHERE error = \'\' ORDER BY intentos, id_envio LIMIT ' . $cuantos) ?: [] as $envio) {
             $donde = 'id_envio = ' . (int) $envio['id_envio'];
             try {
                 if (!PedidoSharkPos::enviar($url, $clave, $envio['evento'], $envio['cuerpo'])) {
                     $db->update('sharkpos_envio', ['intentos' => (int) $envio['intentos'] + 1], $donde);
-                    return; // SharkPOS no responde: el resto espera al próximo intento
+                    return; // no respondió: la próxima vez parten los que se han intentado menos
                 }
                 $db->delete('sharkpos_envio', $donde);
             } catch (RuntimeException $e) {

@@ -19,13 +19,15 @@ final class PedidoSharkPos
         $productos = array_sum(array_column($lineas, 'total'));
         // Los cupones de PrestaShop bajan el pedido entero: se reparten entre los productos según su valor.
         $descuento = min((float) $pedido['discounts'], $productos);
-        $restante = $descuento;
-        foreach ($lineas as $i => &$linea) {
-            $parte = $i === count($lineas) - 1 || $productos <= 0 ? $restante : round($descuento * $linea['total'] / $productos);
-            $linea['total'] = round($linea['total'] - $parte, 2);
-            $restante -= $parte;
+        if ($descuento > 0) {
+            $partes = array_map(fn($linea) => floor($descuento * $linea['total'] / $productos), $lineas);
+            // Los pesos que sobran del redondeo van a la línea mayor, que es la que siempre los aguanta.
+            $mayor = array_search(max(array_column($lineas, 'total')), array_column($lineas, 'total'), true);
+            $partes[$mayor] += $descuento - array_sum($partes);
+            foreach ($partes as $i => $parte) {
+                $lineas[$i]['total'] = round($lineas[$i]['total'] - $parte, 2);
+            }
         }
-        unset($linea);
         foreach (['shipping' => 'Despacho', 'wrapping' => 'Envoltorio'] as $campo => $nombre) {
             if ((float) $pedido[$campo] > 0) {
                 $lineas[] = ['name' => $nombre, 'quantity' => 1, 'total' => (float) $pedido[$campo]];
