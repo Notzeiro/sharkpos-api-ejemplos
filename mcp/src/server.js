@@ -84,7 +84,7 @@ export function buildServer(client, options = {}) {
           medio_pago: z.number().int().min(1).max(5).optional(),
           receptor_rut: z.string().optional().describe("Con guion, p. ej. 12345678-5. Por defecto consumidor final."),
           receptor_name: z.string().max(100).optional(),
-          receptor_email: z.string().email().optional(),
+          receptor_email: z.email().optional(),
           idempotency_key: z.string().min(8).max(128).optional()
             .describe("Clave estable por venta (8 a 128 caracteres). Si falta, se genera una nueva por llamada."),
         },
@@ -106,7 +106,7 @@ export function buildServer(client, options = {}) {
         inputSchema: {
           tipo: z.enum(Object.keys(DOC_TYPES)).describe(
             Object.entries(DOC_TYPES).map(([k, v]) => `${k} = ${v[1]}`).join("; ")),
-          cuerpo: z.record(z.any()).describe("Cuerpo JSON del documento según el contrato OpenAPI."),
+          cuerpo: z.record(z.string(), z.any()).describe("Cuerpo JSON del documento según el contrato OpenAPI."),
           idempotency_key: z.string().min(8).max(128).optional()
             .describe("Clave estable por documento. Si falta, se genera una nueva por llamada."),
         },

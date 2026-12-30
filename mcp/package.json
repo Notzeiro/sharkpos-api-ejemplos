@@ -15,9 +15,9 @@
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "sharkpos": "^0.1.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "license": "MIT",
   "mcpName": "io.github.Notzeiro/sharkpos-mcp",

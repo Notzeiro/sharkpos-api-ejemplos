@@ -10,6 +10,7 @@ al SII y te avisamos el resultado.
 | `node/` | **SDK `sharkpos`** (ESM, tipos, `fetch` nativo, Node 18+) y el ejemplo `boleta.mjs` | [Node](https://api.sharkpos.cl/guias/boleta-electronica-node/) |
 | `php/` | Cliente de un archivo `SharkposClient.php` (cURL, también por Composer) y ejemplos de cURL y Laravel | [PHP](https://api.sharkpos.cl/guias/boleta-electronica-php/) |
 | `dotnet/` | Cliente para C#, VB.NET y F# (.NET Framework 4.6.2 a .NET 8) | |
+| `java/` | Cliente para Java 11 o superior, sin dependencias | |
 | `n8n/` | Nodo de n8n: emitir, consultar, bajar el PDF y conciliar | |
 | `prestashop/` | Módulo para PrestaShop (preliminar) | |
 | `postman/` | Colección Postman generada desde el OpenAPI (`generar.py`) | |
