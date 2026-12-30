@@ -1,0 +1,7 @@
+{
+  "document_type": 39,
+  "amount_total": 5000,
+  "item_name": "Pedido 1001",
+  "receptor_email": "comprador@ejemplo.cl",
+  "send_email": true
+}

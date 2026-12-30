@@ -12,6 +12,9 @@ al SII y te avisamos el resultado.
 | `dotnet/` | Cliente para C#, VB.NET y F# (.NET Framework 4.6.2 a .NET 8) | |
 | `java/` | Cliente para Java 11 o superior, sin dependencias | |
 | `n8n/` | Nodo de n8n: emitir, consultar, bajar el PDF y conciliar | |
+| `fintoc/` | Leer tus movimientos de Fintoc y conciliarlos con tus facturas (preliminar) | |
+| `zapier/` | Integración de Zapier: boleta, factura y consulta (preliminar) | |
+| `make/` | Receta para emitir desde el módulo HTTP de Make | |
 | `prestashop/` | Módulo para PrestaShop (preliminar) | |
 | `postman/` | Colección Postman generada desde el OpenAPI (`generar.py`) | |
 | `mcp/` | Servidor MCP para que agentes de IA emitan, consulten y verifiquen | |

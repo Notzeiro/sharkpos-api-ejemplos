@@ -1,0 +1,11 @@
+{
+  "name": "sharkpos-zapier",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Integración de SharkPOS API para Zapier: boletas y facturas del SII de Chile.",
+  "main": "index.js",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" },
+  "dependencies": { "zapier-platform-core": "19.4.0" },
+  "overrides": { "semver": "^7.8.6" }
+}
