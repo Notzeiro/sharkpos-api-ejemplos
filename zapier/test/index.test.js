@@ -38,7 +38,7 @@ test('no se emite sin identificador ni con un monto malo', async () => {
 test('una factura lleva el receptor y el neto', async () => {
   const receptor = { receptor_rut: '76086428-5', receptor_name: 'A', receptor_giro: 'B', receptor_direccion: 'C', receptor_comuna: 'D' };
   const { calls } = await run(App.creates.factura.operation, { idempotency_key: 'pedido-1002', ...receptor, item_name: 'Asesoría', net: '10000' });
-  assert.deepEqual(calls[0].body, { ...receptor, items: [{ name: 'Asesoría', qty: 1, price: 10000 }] });
+  assert.deepEqual(calls[0].body, { ...receptor, payment_form: 1, items: [{ name: 'Asesoría', qty: 1, price: 10000 }] });
 });
 
 test('la llave solo viaja a SharkPOS', () => {

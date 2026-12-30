@@ -67,9 +67,11 @@ const factura = {
     inputFields: [KEY, ...RECEPTOR.map(([key, label]) => ({ key, label, type: 'string', required: true })),
       { key: 'item_name', label: 'Qué se vendió', type: 'string', required: true },
       { key: 'net', label: 'Neto en pesos, sin IVA', type: 'integer', required: true },
+      { key: 'payment_form', label: 'Forma de pago', type: 'string', required: true, default: '1', choices: { 1: 'Contado (ya está pagada)', 2: 'Crédito' } },
     ],
     perform: (z, bundle) => emit(z, bundle, 'factura/emit/', {
       ...Object.fromEntries(RECEPTOR.map(([key]) => [key, bundle.inputData[key]])),
+      payment_form: Number(bundle.inputData.payment_form) === 2 ? 2 : 1,
       items: [{ name: bundle.inputData.item_name, qty: 1, price: pesos(z, bundle.inputData.net) }],
     }),
     sample: DOCUMENT_SAMPLE,
