@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
-    "sharkpos": "^0.1.0",
+    "sharkpos": "^0.2.0",
     "zod": "^4.6.7"
   },
   "license": "MIT",
